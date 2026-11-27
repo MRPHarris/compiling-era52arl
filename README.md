@@ -4,12 +4,18 @@ A step-by-step guide for compiling the ECMWF eccodes libraries and ARL era52arl 
 
 To use ECMWF ERA-5 reanalysis as the input meteorological data for the HYSPLIT model, the conversion program 'era52arl' must be compiled from source by the user. I am sure this is trivial for folks experienced with command-line computing, but for me this was an uphill battle. I wrote this guide as I worked through the various steps and problems I encountered. It is not perfect or universal - you may encounter steps that are incompatible with your system, some steps may be unnecessary, and so forth. I hope it's useful. Feel free to leave a star on the repo if it helped you!
 
-It is theoretically possible to do all of this on Windows. However, I found that parts of the eccodes libraries are written in a way that is incompatible with windows (see e.g. https://github.com/ecmwf/eccodes-python/issues/35). If you are absolutely set on compiling on Windows, I have a lengthy document detailing my attempts at compiling the eccodes libraries that may be of use to you (see 'Windows attempts' folder in this repo). In short, I was unable to successfully create the eccodes binaries with Cmake using either UNIX Makefile provided by MSYS2 or with the Microsoft Visual route, including with intel compilers. I strongly suggest installing linux instead, which can be done as a dual-boot on a Windows PC. It is quite straightforward and the process does not really vary between different Windows OS to my knowledge: https://www.tomshardware.com/how-to/dual-boot-linux-and-windows-11). If you are set on Windows, consider also trying the libeccodes package via Cygwin (https://cygwin.com/cygwin/packages/summary/libeccodes.html). This offers a route to operate the library, but I'm unsure whether it would allow the library to be used by era52arl. 
+### Preamble re: Windows
+
+I have tried a few different routes on Windows, with the most successful simply being doing the entire Linux procedure detailed in this repo on Ubuntu via the Windows Subsystem for Linux. Install WSL2 and the default Ubuntu distro (https://learn.microsoft.com/en-us/windows/wsl/install), then run through this guide as per normal using the bash terminal on your wsl distro. 
+
+If you are set on Windows, consider also trying the libeccodes package via Cygwin (https://cygwin.com/cygwin/packages/summary/libeccodes.html). This offers a route to operate the library, but I'm unsure whether it would allow the library to be used by era52arl. Ultimately, I found that parts of the eccodes libraries are written in a way that is incompatible with windows (see e.g. https://github.com/ecmwf/eccodes-python/issues/35) and so prevent from-scratch compilation on this OS. If you are absolutely set on compiling on Windows, I have a lengthy document detailing my attempts at compiling the eccodes libraries that may be of use to you (see 'Windows attempts' folder in this repo). I strongly suggest installing linux instead, which can be done as a dual-boot on a Windows PC or nested via WSL. Dual-booting is quite straightforward and the process does not really vary between different Windows OS to my knowledge: https://www.tomshardware.com/how-to/dual-boot-linux-and-windows-11). 
 
 ### Notes
 - Commands to be written in the terminal are bounded by ` `, but should be copied without the bounding punctuation.
 - The `sudo` command prefix will execute an action as the root user, bypassing typical ‘permission denied’ problems. This may or may not be required depending on where you have decided to compile/install/make the various programs in this guide.
 - To copy a folder and all its contents use `sudo cp -p -f -r /path/to/source/* /path/to/dest`
+
+### Compiling on Linux
 
 Created using Linux Mint Cinnamon 21.1 (64-bit). Adjustments may be needed for other linux distributions.
 
@@ -143,5 +149,9 @@ Created using Linux Mint Cinnamon 21.1 (64-bit). Adjustments may be needed for o
       - To add the libraries to the usr/lib/ folder, use these lines in terminal. The syntax is `sudo ln -s [TARGET] [LINK]`
            - `sudo ln -s /opt/eccodes/lib/libeccodes_f90.so /usr/lib/libeccodes_f90.so`
            - `sudo ln -s /opt/eccodes/lib/libeccodes.so /usr/lib/libeccodes.so`
+      - The issue may also stem from the Linux runtime linker (I had this problem when doing all this in WSL on Ubuntu). To fix:
+           - `echo "/opt/eccodes/lib" | sudo tee /etc/ld.so.conf.d/eccodes.conf`
+           - `sudo ldconfig`
+           - Then verify with `ldconfig -p | grep eccodes`. This should return lines related to `libeccodes.so` and `libeccodes_f90.so`
 
 At this point, I was able to successfully run the era52arl program. Note that era52arl has some [syntax differences](https://github.com/MRPHarris/compiling-era52arl/issues/2) to many command line tools.
